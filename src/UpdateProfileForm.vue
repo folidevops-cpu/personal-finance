@@ -41,28 +41,28 @@ const form = reactive({
 const profileData = ref({});
 const noProfile = ref(false);
 
+function setProfileFields(data = {}) {
+  form.first_name = data.first_name || '';
+  form.last_name = data.last_name || '';
+  form.email = data.email || '';
+  form.phone = data.phone || '';
+  profileData.value = data;
+}
+
 async function loadProfile() {
   try {
     const response = await fetch('http://localhost:3001/api/profile');
     if (response.ok) {
       const data = await response.json();
-      form.first_name = data.first_name || '';
-      form.last_name = data.last_name || '';
-      form.email = data.email || '';
-      form.phone = data.phone || '';
-      profileData.value = data;
+      setProfileFields(data);
       noProfile.value = false;
     } else if (response.status === 404) {
       noProfile.value = true;
-      form.first_name = '';
-      form.last_name = '';
-      form.email = '';
-      form.phone = '';
-      profileData.value = {};
+      setProfileFields();
     }
   } catch (error) {
     noProfile.value = true;
-    profileData.value = {};
+    setProfileFields();
   }
 }
 
@@ -78,8 +78,10 @@ async function updateProfile() {
       body: JSON.stringify(form),
     });
     if (response.ok) {
-      alert('Profile updated!');
       await loadProfile();
+      alert('Profile updated!');
+    } else {
+      alert('Failed to update profile.');
     }
   } catch (error) {
     alert('Error connecting to server.');

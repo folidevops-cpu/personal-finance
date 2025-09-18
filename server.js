@@ -1,4 +1,3 @@
-
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -6,6 +5,18 @@ import cors from 'cors';
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+app.get('/api/profile', async (req, res) => {
+  try {
+    const profile = await Profile.findOne({});
+    if (!profile) {
+      return res.status(404).json({ error: 'No profile found' });
+    }
+    res.json(profile);
+  } catch (err) {
+    handleError(res, err, 'Failed to fetch profile');
+  }
+});
 
 mongoose.connect('mongodb://localhost:27017/profiledb')
   .then(() => console.log('Connected to MongoDB'))
@@ -24,38 +35,28 @@ const profileSchema = new mongoose.Schema({
 const Profile = mongoose.model('Profile', profileSchema);
 
 // Get the latest profile
-app.get('/api/profile', async (req, res) => {
-  try {
-    const profile = await Profile.findOne().sort({ _id: -1 });
-    if (profile) {
-      res.json(profile);
-    } else {
-      res.status(404).json({ message: 'No profile found.' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: 'Error fetching profile.' });
-  }
-});
+function handleError(res, err, message = 'Server error') {
+  console.error(err);
+  res.status(500).json({ error: message });
+}
 
-// Upsert profile (update if exists, else create)
+function getProfileUpdateFields(body) {
+  return {
+    first_name: body.first_name || '',
+    last_name: body.last_name || '',
+    email: body.email || '',
+    phone: body.phone || '',
+  };
+}
+
 app.post('/api/profile', async (req, res) => {
   try {
-    const { first_name, last_name, email, phone } = req.body;
-    let profile = await Profile.findOne().sort({ _id: -1 });
-    if (profile) {
-      profile.first_name = first_name;
-      profile.last_name = last_name;
-      profile.email = email;
-      profile.phone = phone;
-      await profile.save();
-      res.json({ message: 'Profile updated!' });
-    } else {
-      profile = new Profile({ first_name, last_name, email, phone });
-      await profile.save();
-      res.json({ message: 'Profile created!' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: 'Error saving profile.' });
+    const update = getProfileUpdateFields(req.body);
+    const options = { upsert: true, new: true, setDefaultsOnInsert: true };
+    const profile = await Profile.findOneAndUpdate({}, update, options);
+    res.json(profile);
+  } catch (err) {
+    handleError(res, err, 'Failed to update profile');
   }
 });
 
