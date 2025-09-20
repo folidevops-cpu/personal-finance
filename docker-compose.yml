@@ -1,0 +1,44 @@
+version: '3.8'
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vuebackend:1.0
+    ports:
+      - '3001:3001'
+    environment:
+      - MONGO_URL=mongodb://mongo:27017/profiledb
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    image: vuefrontend:1.0
+    ports:
+      - '8080:80'
+    depends_on:
+      - backend
+
+  mongo:
+    image: mongo
+    ports:
+      - '27017:27017'
+    # No authentication required
+
+  mongo-express:
+    image: mongo-express
+    restart: always
+    ports:
+      - '8081:8081'
+    environment:
+      - ME_CONFIG_MONGODB_SERVER=mongo
+      - ME_CONFIG_MONGODB_PORT=27017
+    # No authentication required
+    depends_on:
+      - mongo
+
+volumes:
+  mongo-data:

@@ -10,6 +10,10 @@
         <label class="block text-gray-700 mb-2" for="last_name">Last Name</label>
         <input v-model="form.last_name" id="last_name" type="text" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </div>
+       <div>
+        <label class="block text-gray-700 mb-2" for="sex">Sex</label>
+        <input v-model="form.sex" id="sex" type="text" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
       <div>
         <label class="block text-gray-700 mb-2" for="email">Email</label>
         <input v-model="form.email" id="email" type="email" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -29,29 +33,48 @@
 </template>
 
 <script setup lang="ts">
+
 import { reactive, onMounted, ref } from 'vue';
 
-const form = reactive({
+interface Profile {
+  first_name: string;
+  last_name: string;
+  sex: string;
+  email: string;
+  phone: string;
+}
+
+const form = reactive<Profile>({
   first_name: '',
   last_name: '',
+  sex: '',
   email: '',
   phone: '',
 });
 
-const profileData = ref({});
+const profileData = ref<Profile | null>(null);
 const noProfile = ref(false);
 
-function setProfileFields(data = {}) {
+function setProfileFields(data: Partial<Profile> = {}) {
   form.first_name = data.first_name || '';
   form.last_name = data.last_name || '';
+  form.sex = data.sex || '';
   form.email = data.email || '';
   form.phone = data.phone || '';
-  profileData.value = data;
+  profileData.value = {
+    first_name: form.first_name,
+    last_name: form.last_name,
+    sex: form.sex,
+    email: form.email,
+    phone: form.phone,
+  };
 }
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
 async function loadProfile() {
   try {
-    const response = await fetch('http://localhost:3001/api/profile');
+    const response = await fetch(`${API_BASE_URL}/api/profile`);
     if (response.ok) {
       const data = await response.json();
       setProfileFields(data);
@@ -72,7 +95,7 @@ onMounted(() => {
 
 async function updateProfile() {
   try {
-    const response = await fetch('http://localhost:3001/api/profile', {
+    const response = await fetch(`${API_BASE_URL}/api/profile`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(form),
